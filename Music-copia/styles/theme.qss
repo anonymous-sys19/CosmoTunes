@@ -1,0 +1,37 @@
+QSlider::groove:horizontal {
+    border: 1px solid #363a4f; /* Color del borde de la pista */
+    height: 8px; /* Altura de la pista */
+    background: #444b6a; /* Color de fondo de la pista */
+    margin: 2px 0;
+    border-radius: 4px; /* Bordes redondeados */
+}
+
+QSlider::handle:horizontal {
+    background: #89b4fa; /* Color del pulgar del deslizador */
+    border: 1px solid #6c7081;
+    width: 18px; /* Ancho del pulgar */
+    height: 18px; /* Altura del pulgar */
+    margin: -5px 0; /* Centrar el pulgar verticalmente */
+    border-radius: 9px; /* Pulgar circular */
+}
+
+QSlider::sub-page:horizontal {
+    background: #fab387; /* Color de la parte de la pista "rellena" */
+    border-radius: 4px;
+}
+
+/* Estilo para el slider de volumen específicamente */
+QSlider#volumeSlider::groove:horizontal {
+    height: 6px;
+    background: #6c7081;
+}
+QSlider#volumeSlider::handle:horizontal {
+    background: #a6e3a1;
+    width: 16px;
+    height: 16px;
+    margin: -5px 0;
+    border-radius: 8px;
+}
+QSlider#volumeSlider::sub-page:horizontal {
+    background: #b1b1b1;
+}

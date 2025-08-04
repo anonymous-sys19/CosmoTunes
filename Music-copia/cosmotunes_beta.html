@@ -1,0 +1,256 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CosmoTunes v3 Beta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilos personalizados para Glassmorphism y otros efectos */
+        .glassmorphism {
+            background: rgba(42, 42, 42, 0.6); /* Fondo semi-transparente */
+            backdrop-filter: blur(10px); /* Efecto de desenfoque */
+            border: 1px solid rgba(68, 68, 68, 0.3); /* Borde sutil */
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2); /* Sombra para profundidad */
+        }
+        .neumorphism-btn {
+            background-color: #2a2a2a;
+            border-radius: 12px;
+            box-shadow: 6px 6px 12px #1a1a1a, -6px -6px 12px #3a3a3a;
+            transition: all 0.2s ease;
+        }
+        .neumorphism-btn:hover {
+            box-shadow: inset 2px 2px 5px #1a1a1a, inset -5px -5px 10px #3a3a3a;
+        }
+        .neumorphism-btn:active {
+            box-shadow: inset 1px 1px 2px #1a1a1a, inset -1px -1px 2px #3a3a3a;
+        }
+
+        /* Estilo para los sliders */
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: linear-gradient to right, #6366f1, #a855f7); /* Gradiente para la barra */
+            border-radius: 3px;
+            height: 6px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #a855f7; /* Color del "pulgar" */
+            border: 1px solid #c084fc;
+            border-radius: 50%;
+            margin-top: -5px; /* Centrar el pulgar en la pista */
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(168, 85, 247, 0.5);
+        }
+        input[type="range"]::-moz-range-track {
+            background: linear-gradient to right, #6366f1, #a855f7);
+            border-radius: 3px;
+            height: 6px;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #a855f7;
+            border: 1px solid #c084fc;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(168, 85, 247, 0.5);
+        }
+
+        .draggable {
+            user-select: none;
+        }
+        .droppable {
+            min-height: 100px;
+        }
+
+        /* Fuentes y colores generales */
+        body {
+            font-family: 'Inter', sans-serif; /* Fuente moderna */
+            background-color: #0d0d0d; /* Fondo más oscuro */
+            color: #e0e0e0;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-gray-950 text-gray-200">
+    <div class="max-w-7xl mx-auto p-8 min-h-screen flex flex-col">
+        <div class="flex justify-between items-center mb-6 glassmorphism p-4 rounded-lg">
+            <h1 class="text-3xl font-bold text-purple-400">CosmoTunes <span class="text-lg text-gray-500">v3 Beta</span></h1>
+            <button class="text-2xl px-4 py-2 rounded-lg hover:bg-gray-700 text-gray-400 neumorphism-btn">⋮</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            <div class="glassmorphism rounded-xl p-6 flex flex-col items-center shadow-lg">
+                <img src="https://via.placeholder.com/250" alt="Album Art" class="w-64 h-64 rounded-xl mb-6 shadow-xl object-cover">
+                <h2 class="text-3xl font-bold text-center mb-1 text-white">Selecciona una canción</h2>
+                <p class="text-lg text-gray-400 text-center mb-4">Artista desconocido</p>
+
+                <button class="mt-4 px-6 py-3 bg-purple-600 rounded-full hover:bg-purple-700 transition-colors hidden neumorphism-btn">Ver Video</button>
+
+                <div class="w-full mt-6">
+                    <input type="range" class="w-full h-2 rounded-lg" min="0" max="100">
+                    <div class="flex justify-between text-sm text-gray-400 mt-2">
+                        <span>0:00</span>
+                        <span>0:00</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-center space-x-5 mt-8 w-full">
+                    <button class="w-16 h-16 flex items-center justify-center text-3xl rounded-full text-white neumorphism-btn">⏮</button>
+                    <button class="w-20 h-20 flex items-center justify-center text-4xl rounded-full bg-purple-500 text-white shadow-lg hover:bg-purple-600 transition-colors neumorphism-btn">▶</button>
+                    <button class="w-16 h-16 flex items-center justify-center text-3xl rounded-full text-white neumorphism-btn">⏭</button>
+                    <button class="w-16 h-16 flex items-center justify-center text-3xl rounded-full text-white neumorphism-btn">🔀</button>
+                    <button class="w-16 h-16 flex items-center justify-center text-3xl rounded-full text-white neumorphism-btn">🔁</button>
+                </div>
+
+                <div class="w-full mt-8">
+                    <label class="text-sm text-gray-400 mb-2 block">Volumen</label>
+                    <input type="range" class="w-full h-2 rounded-lg" min="0" max="100" value="80">
+                </div>
+
+                <div class="w-full mt-8">
+                    <input type="text" placeholder="Buscar canción, artista o álbum..." class="w-full px-6 py-3 bg-gray-800 rounded-xl border border-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200 placeholder-gray-500 glassmorphism">
+                </div>
+            </div>
+
+            <div class="flex flex-col space-y-8">
+                <div class="flex-1 glassmorphism rounded-xl p-6 shadow-lg overflow-hidden flex flex-col">
+                    <h3 class="text-2xl font-semibold mb-5 text-white">Lista de Reproducción</h3>
+                    <ul class="space-y-3 flex-1 overflow-y-auto custom-scrollbar">
+                        <li class="p-4 bg-gray-800 rounded-lg draggable hover:bg-gray-700 transition-colors cursor-grab flex items-center justify-between" draggable="true">
+                            <span class="truncate">NEW WINE // A una voz los cielos cantan - Hermoso nombre</span>
+                            <span class="text-xs text-gray-500 ml-4">3:45</span>
+                        </li>
+                        <li class="p-4 bg-gray-800 rounded-lg draggable hover:bg-gray-700 transition-colors cursor-grab flex items-center justify-between" draggable="true">
+                            <span class="truncate">Hay un Rey - Fluir | TOMATULUGAR | TTL Music</span>
+                            <span class="text-xs text-gray-500 ml-4">5:10</span>
+                        </li>
+                        <li class="p-4 bg-gray-800 rounded-lg draggable hover:bg-gray-700 transition-colors cursor-grab flex items-center justify-between" draggable="true">
+                            <span class="truncate">Como Pablo (feat. Isaac Worship) - Lenny Salcedo - Topic</span>
+                            <span class="text-xs text-gray-500 ml-4">4:02</span>
+                        </li>
+                        <li class="p-4 bg-gray-800 rounded-lg draggable hover:bg-gray-700 transition-colors cursor-grab flex items-center justify-between" draggable="true">
+                            <span class="truncate">Otra Canción de Ejemplo - Otro Artista Genial</span>
+                            <span class="text-xs text-gray-500 ml-4">3:20</span>
+                        </li>
+                        <li class="p-4 bg-gray-800 rounded-lg draggable hover:bg-gray-700 transition-colors cursor-grab flex items-center justify-between" draggable="true">
+                            <span class="truncate">Música Electrónica del Futuro - DJ Synthwave</span>
+                            <span class="text-xs text-gray-500 ml-4">6:15</span>
+                        </li>
+                         <li class="p-4 bg-gray-800 rounded-lg draggable hover:bg-gray-700 transition-colors cursor-grab flex items-center justify-between" draggable="true">
+                            <span class="truncate">NEW WINE // A una voz los cielos cantan - Hermoso nombre</span>
+                            <span class="text-xs text-gray-500 ml-4">3:45</span>
+                        </li>
+                        <li class="p-4 bg-gray-800 rounded-lg draggable hover:bg-gray-700 transition-colors cursor-grab flex items-center justify-between" draggable="true">
+                            <span class="truncate">Hay un Rey - Fluir | TOMATULUGAR | TTL Music</span>
+                            <span class="text-xs text-gray-500 ml-4">5:10</span>
+                        </li>
+                        <li class="p-4 bg-gray-800 rounded-lg draggable hover:bg-gray-700 transition-colors cursor-grab flex items-center justify-between" draggable="true">
+                            <span class="truncate">Como Pablo (feat. Isaac Worship) - Lenny Salcedo - Topic</span>
+                            <span class="text-xs text-gray-500 ml-4">4:02</span>
+                        </li>
+                        <li class="p-4 bg-gray-800 rounded-lg draggable hover:bg-gray-700 transition-colors cursor-grab flex items-center justify-between" draggable="true">
+                            <span class="truncate">Otra Canción de Ejemplo - Otro Artista Genial</span>
+                            <span class="text-xs text-gray-500 ml-4">3:20</span>
+                        </li>
+                        <li class="p-4 bg-gray-800 rounded-lg draggable hover:bg-gray-700 transition-colors cursor-grab flex items-center justify-between" draggable="true">
+                            <span class="truncate">Música Electrónica del Futuro - DJ Synthwave</span>
+                            <span class="text-xs text-gray-500 ml-4">6:15</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="glassmorphism rounded-xl p-6 shadow-lg droppable flex flex-col">
+                    <h3 class="text-2xl font-semibold mb-5 text-white">Automix / Cola</h3>
+                    <ul id="automix-list" class="space-y-3 flex-1 overflow-y-auto custom-scrollbar">
+                        <li class="p-4 bg-gray-800 rounded-lg text-gray-400 text-center">Arrastra canciones aquí para añadir al Automix</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const draggables = document.querySelectorAll('.draggable');
+        const droppable = document.querySelector('.droppable ul');
+
+        draggables.forEach(item => {
+            item.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', item.textContent);
+                item.classList.add('opacity-50'); // Efecto visual al arrastrar
+            });
+            item.addEventListener('dragend', (e) => {
+                item.classList.remove('opacity-50'); // Quitar efecto al soltar
+            });
+        });
+
+        droppable.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            droppable.classList.add('border-dashed', 'border-purple-500', 'border-2'); // Indicador de área de soltar
+        });
+
+        droppable.addEventListener('dragleave', (e) => {
+            droppable.classList.remove('border-dashed', 'border-purple-500', 'border-2');
+        });
+
+        droppable.addEventListener('drop', (e) => {
+            e.preventDefault();
+            droppable.classList.remove('border-dashed', 'border-purple-500', 'border-2');
+            const data = e.dataTransfer.getData('text/plain');
+            const li = document.createElement('li');
+            li.className = 'p-4 bg-gray-700 rounded-lg flex items-center justify-between'; // Mantiene el estilo consistente
+            li.innerHTML = `<span class="truncate">${data.split(' - ')[0]}</span><span class="text-xs text-gray-400 ml-4">${data.split(' - ')[1] ? ' - ' + data.split(' - ')[1] : ''}</span>`; // Intenta separar título y duración
+            
+            // Eliminar el mensaje de "Arrastra canciones aquí" si existe
+            const placeholder = droppable.querySelector('.text-center');
+            if (placeholder) {
+                placeholder.remove();
+            }
+
+            droppable.appendChild(li);
+        });
+    </script>
+</body>
+</html>
